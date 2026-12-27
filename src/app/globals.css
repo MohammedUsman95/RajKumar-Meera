@@ -1,0 +1,149 @@
+@import "tailwindcss";
+
+:root {
+  --color-brick-red: #6f1d22;
+  --color-brick-deep: #461115;
+  --color-ivory: #fbf2e6;
+  --color-champagne: #c8a258;
+  --color-champagne-light: #e7cfa0;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scrollbar-gutter: stable;
+    background-color: var(--color-brick-deep);
+    color: var(--color-ivory);
+    -webkit-tap-highlight-color: transparent;
+    overflow-x: hidden;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    min-height: 100dvh;
+    background: radial-gradient(
+      ellipse at top,
+      #5d171c 0%,
+      #3a0e12 55%,
+      #27090b 100%
+    );
+    overflow-x: hidden;
+    font-family: var(--font-cormorant), Georgia, serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+}
+
+.font-script {
+  font-family: var(--font-great-vibes), cursive;
+}
+
+.font-serif-display {
+  font-family: var(--font-cormorant), Georgia, serif;
+}
+
+.font-ui {
+  font-family: var(--font-inter), system-ui, sans-serif;
+}
+
+/* Container query scope for pixel-accurate responsive overlays */
+.invitation-frame {
+  container-type: inline-size;
+}
+
+@keyframes tassel-nudge {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.7;
+  }
+  50% {
+    transform: translateY(5px);
+    opacity: 1;
+  }
+}
+
+.animate-tassel-nudge {
+  animation: tassel-nudge 2s ease-in-out infinite;
+}
+
+/* Floating flower petals — GPU-composited transform & opacity only */
+@keyframes petal-descend {
+  0% {
+    transform: translate3d(0, -8vh, 0);
+    opacity: 0;
+  }
+  9% {
+    opacity: var(--petal-opacity, 0.42);
+  }
+  84% {
+    opacity: var(--petal-opacity, 0.42);
+  }
+  100% {
+    transform: translate3d(0, 108vh, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes petal-sway-a {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(var(--petal-rot-start, -16deg));
+  }
+  50% {
+    transform: translate3d(var(--petal-sway, 12px), 0, 0)
+      rotate(var(--petal-rot-mid, 10deg));
+  }
+  100% {
+    transform: translate3d(calc(var(--petal-sway, 12px) * -0.65), 0, 0)
+      rotate(var(--petal-rot-end, -10deg));
+  }
+}
+
+@keyframes petal-sway-b {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(var(--petal-rot-start, 14deg));
+  }
+  45% {
+    transform: translate3d(calc(var(--petal-sway, 11px) * -1), 0, 0)
+      rotate(var(--petal-rot-mid, -12deg));
+  }
+  100% {
+    transform: translate3d(calc(var(--petal-sway, 11px) * 0.7), 0, 0)
+      rotate(var(--petal-rot-end, 12deg));
+  }
+}
+
+.petal-fall-track {
+  position: absolute;
+  top: 0;
+  will-change: transform, opacity;
+  animation-name: petal-descend;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  animation-fill-mode: both;
+}
+
+.petal-sway-node {
+  display: block;
+  will-change: transform;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-tassel-nudge {
+    animation: none;
+  }
+  .floating-petals-layer {
+    display: none !important;
+  }
+  .petal-fall-track,
+  .petal-sway-node {
+    animation: none !important;
+  }
+}
