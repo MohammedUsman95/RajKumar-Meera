@@ -96,12 +96,19 @@ export const ASSETS = {
   } satisfies ImageAsset,
 
   goldenCouple: {
-    src: assetPath("Introducing the golden couple.png"),
-    webpSrc: webpPath("Introducing the golden couple.png"),
+    src: assetPath("Introducing the golden couple-new.jpg"),
+    webpSrc: webpPath("Introducing the golden couple-new.jpg"),
     width: 941,
     height: 1672,
     alt: "Introducing the Golden Couple — portrait of Meera and Rajkumar celebrating 50 beautiful years together",
   } satisfies ImageAsset,
+
+  /**
+   * Optional replacement artwork for Section 6 with the paragraph text removed
+   * (region x: 11%–87%, y: 72%–89% keeping the ivory damask texture intact).
+   * When supplied, GoldenCoupleSection renders real HTML Source Serif 4 copy over it.
+   */
+  goldenCoupleClean: null as ImageAsset | null,
 
   venueDetails: {
     src: assetPath("Ivory Damask Venue Details Invitation.png"),
@@ -119,8 +126,8 @@ export const ASSETS = {
     alt: "With love, as we celebrate this beautiful milestone, your presence and blessings would make the occasion even more special. The Tulsyan Family.",
   } satisfies ImageAsset,
 
-  /** No audio file was supplied in the project folder. */
-  backgroundAudio: null as string | null,
+  /** Background instrumental song for the invitation (trimmed to start right where the music begins). */
+  backgroundAudio: assetPath("anniversary-music.mp3") as string | null,
 } as const;
 
 export const EVENT_CONFIG = {

@@ -9,81 +9,97 @@ import {
 } from "./LayeredArtworkSection";
 
 interface MainInvitationSectionProps {
+  /** True as soon as the opening cover starts crossfading to reveal Section 2 */
+  revealActive: boolean;
+  /** True once opening has completely finished */
   isOpened: boolean;
+  /** True if revealed via the opening MP4 (uses a gentle, no-blank-frame polish) */
   openedViaVideo: boolean;
 }
 
+const FRAME_BORDERS = { top: 9.5, right: 12, bottom: 16, left: 12 } as const;
+
 /**
- * Exact content bands measured from "Golden Ganesha 50th anniversary invitation.png" (941x1672):
- * - Ganesha & "With the blessings of Dadi Maa,": y 10%..31%
- * - "Meera": y 32%..43%
- * - "& Rajkumar": y 43%..58%
- * - Supporting message ("warmly invite you..." + "50th Wedding Anniversary celebrations."): y 58%..77%
+ * Exact non-overlapping bands measured from
+ * "Golden Ganesha 50th anniversary invitation.png" (941x1672):
+ * 1. Golden Ganesha & "With the blessings of Dadi Maa," (y 9.5%..31.5%)
+ * 2. "Meera & Rajkumar" (y 31.5%..58%)
+ * 3. "warmly invite you to join them for their 50th Wedding Anniversary celebrations." (y 58%..84%)
  */
-const MAIN_INVITATION_REGIONS: readonly ArtworkRegion[] = [
-  {
-    id: "ganesha-blessing",
-    top: 9.5,
-    right: 14,
-    bottom: 69,
-    left: 14,
-    initialY: 16,
-    delay: 0,
-    duration: 0.8,
-  },
-  {
-    id: "meera",
-    top: 31.5,
-    right: 16,
-    bottom: 57,
-    left: 16,
-    initialY: 18,
-    delay: 0.2,
-    duration: 0.8,
-  },
-  {
-    id: "rajkumar",
-    top: 43,
-    right: 14,
-    bottom: 42,
-    left: 14,
-    initialY: 18,
-    delay: 0.4,
-    duration: 0.8,
-  },
-  {
-    id: "supporting-copy",
-    top: 58,
-    right: 14,
-    bottom: 22.5,
-    left: 14,
-    initialY: 16,
-    delay: 0.62,
-    duration: 0.85,
-  },
-];
+function getMainRegions(openedViaVideo: boolean): readonly ArtworkRegion[] {
+  const baseOpacity = openedViaVideo ? 0.35 : 0;
+  const baseY = openedViaVideo ? 12 : 18;
+  return [
+    {
+      id: "ganesha-blessing",
+      top: 9.5,
+      right: 12,
+      bottom: 68.5,
+      left: 12,
+      initialOpacity: baseOpacity,
+      initialY: baseY,
+      delay: 0.04,
+      duration: 0.65,
+    },
+    {
+      id: "meera-rajkumar",
+      top: 31.5,
+      right: 12,
+      bottom: 42,
+      left: 12,
+      initialOpacity: baseOpacity,
+      initialY: baseY,
+      delay: 0.2,
+      duration: 0.72,
+    },
+    {
+      id: "anniversary-message",
+      top: 58,
+      right: 12,
+      bottom: 16,
+      left: 12,
+      initialOpacity: baseOpacity,
+      initialY: baseY,
+      delay: 0.38,
+      duration: 0.72,
+    },
+  ];
+}
 
 export function MainInvitationSection({
+  revealActive,
   isOpened,
   openedViaVideo,
 }: MainInvitationSectionProps) {
   const prefersReducedMotion = useReducedMotion();
+  const regions = getMainRegions(openedViaVideo);
 
   return (
     <LayeredArtworkSection
       id="main-invitation"
       asset={ASSETS.mainInvitation}
       priority
-      maskTone="#faebde"
-      regions={MAIN_INVITATION_REGIONS}
-      forceActive={isOpened}
-      /*
-        When the real opening video plays, its final frame is already the complete
-        Main Invitation — skip masking it out so the handoff has zero flash or flicker.
-        If opened without video (fallback), run the full sequential masked reveal.
-      */
+      backdropTone="#faebde"
+      frameBorders={FRAME_BORDERS}
+      regions={regions}
+      forceActive={revealActive}
       skipEntrance={openedViaVideo}
+      className="min-h-dvh"
     >
+      {/* Soft warm golden halo gently breathing behind the Golden Ganesha emblem */}
+      {isOpened && !prefersReducedMotion && (
+        <div
+          aria-hidden="true"
+          style={{
+            left: "31%",
+            top: "9.5%",
+            width: "38%",
+            height: "18%",
+          }}
+          className="animate-warm-glow pointer-events-none absolute rounded-full bg-[radial-gradient(circle,rgba(218,175,92,0.38)_0%,rgba(218,175,92,0.1)_48%,transparent_72%)]"
+        />
+      )}
+
       {/* Gentle continuous up-and-down motion on the original "Scroll ∨" hint */}
       {isOpened && !prefersReducedMotion && (
         <div
@@ -91,20 +107,20 @@ export function MainInvitationSection({
           data-scroll-hint="animated"
           className="pointer-events-none absolute inset-0"
         >
-          {/* Matching ivory mask over the static Scroll ∨ pixels (x 43.5%..56.5%, y 86.2%..92.2%) */}
+          {/* Subtle matching ivory mask strictly over the small Scroll ∨ indicator */}
           <div
             style={{
-              left: "43.5%",
-              top: "86.2%",
-              width: "13%",
-              height: "6%",
+              left: "44%",
+              top: "86.5%",
+              width: "12%",
+              height: "5.2%",
               backgroundColor: "#faebde",
-              boxShadow: "0 0 6px 3px #faebde",
+              boxShadow: "0 0 5px 2px #faebde",
             }}
             className="absolute rounded-md"
           />
 
-          {/* Original clipped Scroll ∨ artwork floating gently up and down */}
+          {/* Original clipped Scroll ∨ artwork gently bobbing up and down */}
           <motion.div
             animate={{ y: [0, 5, 0] }}
             transition={{
@@ -132,11 +148,11 @@ export function MainInvitationSection({
         </div>
       )}
 
+      {/* Single semantic copy for screen readers (never visually duplicated over the artwork) */}
       <div className="sr-only">
-        <p>With the blessings of Dadi Maa,</p>
-        <h1>Meera &amp; Rajkumar</h1>
         <p>
-          warmly invite you to join them for their{" "}
+          With the blessings of Dadi Maa, Meera and Rajkumar warmly invite you
+          to join them for their{" "}
           <span className="whitespace-nowrap">50th Wedding Anniversary</span>{" "}
           celebrations.
         </p>

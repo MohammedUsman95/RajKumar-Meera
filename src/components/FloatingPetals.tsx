@@ -215,7 +215,7 @@ const PETAL_SPECS: readonly PetalSpec[] = [
  * Pronounced crescent taper, asymmetrical curved edge, and soft cleft so each
  * silhouette reads unmistakably as a real flower petal even at 6px–13px.
  */
-const PETAL_PATHS: readonly string[] = [
+export const PETAL_PATHS: readonly string[] = [
   // 0: Gracefully cupped rose petal with delicate asymmetrical cleft & tapered stem base
   "M14.2 1.6C18.9 2.4 22.8 7.8 21.1 14.9C19.6 21.2 13.8 26.8 6.4 30.6C5.6 24.4 5.9 18.2 7.2 12.6C8.3 7.7 10.6 3.5 13.0 2.6C13.5 3.6 13.9 3.1 14.2 1.6Z",
   // 1: Gently S-curved wind-drifting floral petal with slender pointed base

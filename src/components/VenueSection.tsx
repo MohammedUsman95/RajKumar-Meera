@@ -16,13 +16,15 @@ import {
  * - Divider + Venue Block 2 (Dadi Mangalpaath + address + Get directions): y 45%..70.5%
  * - Divider + Reach out contacts: y 71%..93.5%
  */
+const VENUE_FRAME = { top: 7.5, right: 12, bottom: 6.5, left: 12 } as const;
+
 const VENUE_REGIONS: readonly ArtworkRegion[] = [
   {
     id: "venue-heading",
     top: 7.5,
-    right: 16,
-    bottom: 78.5,
-    left: 16,
+    right: 12,
+    bottom: 76,
+    left: 12,
     initialY: 16,
     delay: 0,
     duration: 0.65,
@@ -31,30 +33,30 @@ const VENUE_REGIONS: readonly ArtworkRegion[] = [
     id: "venue-mehendi",
     top: 24,
     right: 12,
-    bottom: 55.5,
+    bottom: 55,
     left: 12,
     initialY: 18,
-    delay: 0.12,
+    delay: 0.14,
     duration: 0.65,
   },
   {
     id: "venue-mangalpaath",
     top: 45,
     right: 12,
-    bottom: 29.5,
+    bottom: 29,
     left: 12,
     initialY: 18,
-    delay: 0.24,
+    delay: 0.28,
     duration: 0.65,
   },
   {
     id: "venue-contacts",
     top: 71,
-    right: 18,
+    right: 12,
     bottom: 6.5,
-    left: 18,
+    left: 12,
     initialY: 14,
-    delay: 0.36,
+    delay: 0.4,
     duration: 0.65,
   },
 ];
@@ -64,10 +66,30 @@ export function VenueSection() {
     <LayeredArtworkSection
       id="venue-details"
       asset={ASSETS.venueDetails}
-      maskTone="#faebde"
+      backdropTone="#f8ecdf"
+      frameBorders={VENUE_FRAME}
       regions={VENUE_REGIONS}
       ariaLabel="Venue details and contact numbers"
     >
+      {/* Subtle gold light sheen across both Get directions pills */}
+      <div
+        aria-hidden="true"
+        style={{ left: "28.88%", top: "37.87%", width: "42.16%", height: "5.56%" }}
+        className="pointer-events-none absolute overflow-hidden rounded-full"
+      >
+        <span className="animate-btn-shimmer block h-full w-1/2 bg-gradient-to-r from-transparent via-[#f6e0b3]/45 to-transparent" />
+      </div>
+      <div
+        aria-hidden="true"
+        style={{ left: "28.88%", top: "63.62%", width: "42.16%", height: "5.71%" }}
+        className="pointer-events-none absolute overflow-hidden rounded-full"
+      >
+        <span
+          style={{ animationDelay: "1.6s" }}
+          className="animate-btn-shimmer block h-full w-1/2 bg-gradient-to-r from-transparent via-[#f6e0b3]/45 to-transparent"
+        />
+      </div>
+
       {/* Mehendi Carnival — Get directions */}
       <ClickableOverlay
         href={EVENT_CONFIG.venues.mehendi.mapsUrl}

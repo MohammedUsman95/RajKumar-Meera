@@ -73,6 +73,8 @@ const COUNTDOWN_BOXES = [
   },
 ] as const;
 
+const COUNTDOWN_FRAME = { top: 11.5, right: 8, bottom: 27.5, left: 8 } as const;
+
 /**
  * Sequential reveal regions: heading first, followed by the 4 gold-bordered boxes in sequence.
  */
@@ -80,9 +82,9 @@ const COUNTDOWN_REGIONS: readonly ArtworkRegion[] = [
   {
     id: "countdown-heading",
     top: 11.5,
-    right: 12,
-    bottom: 65,
-    left: 12,
+    right: 8,
+    bottom: 64,
+    left: 8,
     initialY: 16,
     delay: 0,
     duration: 0.65,
@@ -90,7 +92,7 @@ const COUNTDOWN_REGIONS: readonly ArtworkRegion[] = [
   {
     id: "box-days",
     top: 36,
-    right: 71.5,
+    right: 71.1,
     bottom: 27.5,
     left: 8,
     initialY: 18,
@@ -100,9 +102,9 @@ const COUNTDOWN_REGIONS: readonly ArtworkRegion[] = [
   {
     id: "box-hours",
     top: 36,
-    right: 50.3,
+    right: 50,
     bottom: 27.5,
-    left: 29.3,
+    left: 28.9,
     initialY: 18,
     delay: 0.2,
     duration: 0.65,
@@ -110,9 +112,9 @@ const COUNTDOWN_REGIONS: readonly ArtworkRegion[] = [
   {
     id: "box-minutes",
     top: 36,
-    right: 29.1,
+    right: 28.9,
     bottom: 27.5,
-    left: 50.4,
+    left: 50,
     initialY: 18,
     delay: 0.3,
     duration: 0.65,
@@ -120,9 +122,9 @@ const COUNTDOWN_REGIONS: readonly ArtworkRegion[] = [
   {
     id: "box-seconds",
     top: 36,
-    right: 8.2,
+    right: 8,
     bottom: 27.5,
-    left: 71.6,
+    left: 71.1,
     initialY: 18,
     delay: 0.4,
     duration: 0.65,
@@ -147,7 +149,8 @@ export function CountdownSection() {
       <LayeredArtworkSection
         id="countdown"
         asset={ASSETS.countdown}
-        maskTone="#faebde"
+        backdropTone="#f8ecdf"
+        frameBorders={COUNTDOWN_FRAME}
         regions={COUNTDOWN_REGIONS}
         forceActive={inView}
         ariaLabel="The celebrations begin in — live countdown to 27th January 2027 at 1:00 PM IST"
@@ -193,16 +196,33 @@ export function CountdownSection() {
                 }}
                 className="absolute flex items-center justify-center"
               >
-                <span
-                  className="font-serif-display font-semibold leading-none text-[#7b1419]"
-                  style={{
-                    fontSize: "clamp(1.5rem, 10cqi, 3rem)",
-                    fontVariantNumeric: "lining-nums tabular-nums",
-                    fontFeatureSettings: '"lnum" 1, "tnum" 1',
-                  }}
-                >
-                  {display}
-                </span>
+                {box.key === "seconds" && !prefersReducedMotion ? (
+                  <motion.span
+                    key={display}
+                    initial={{ opacity: 0.72, scale: 1.06 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ duration: 0.28, ease: "easeOut" }}
+                    className="font-serif-display font-semibold leading-none text-[#7b1419]"
+                    style={{
+                      fontSize: "clamp(1.5rem, 10cqi, 3rem)",
+                      fontVariantNumeric: "lining-nums tabular-nums",
+                      fontFeatureSettings: '"lnum" 1, "tnum" 1',
+                    }}
+                  >
+                    {display}
+                  </motion.span>
+                ) : (
+                  <span
+                    className="font-serif-display font-semibold leading-none text-[#7b1419]"
+                    style={{
+                      fontSize: "clamp(1.5rem, 10cqi, 3rem)",
+                      fontVariantNumeric: "lining-nums tabular-nums",
+                      fontFeatureSettings: '"lnum" 1, "tnum" 1',
+                    }}
+                  >
+                    {display}
+                  </span>
+                )}
               </motion.div>
             );
           })}
