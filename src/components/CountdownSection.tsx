@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { motion, useInView, useReducedMotion } from "framer-motion";
+import { motion, useInView } from "framer-motion";
+import { usePrefersReducedMotion } from "./usePrefersReducedMotion";
 import { ASSETS, EVENT_CONFIG } from "@/lib/assets";
 import {
   LayeredArtworkSection,
@@ -132,7 +133,7 @@ const COUNTDOWN_REGIONS: readonly ArtworkRegion[] = [
 ];
 
 export function CountdownSection() {
-  const prefersReducedMotion = useReducedMotion();
+  const prefersReducedMotion = usePrefersReducedMotion();
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const inView = useInView(wrapperRef, { once: true, amount: 0.2 });
   const [remaining, setRemaining] = useState<TimeRemaining | null>(null);

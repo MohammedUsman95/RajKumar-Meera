@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useEffect, useMemo } from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
+import { usePrefersReducedMotion } from "./usePrefersReducedMotion";
 import { INVITATION_WIDTH_CSS } from "./OpeningCover";
 
 export interface BurstEvent {
@@ -245,7 +246,7 @@ export function PetalBurstLayer({
   bursts,
   onBurstComplete,
 }: PetalBurstLayerProps) {
-  const prefersReducedMotion = useReducedMotion();
+  const prefersReducedMotion = usePrefersReducedMotion();
 
   if (prefersReducedMotion || bursts.length === 0) return null;
 

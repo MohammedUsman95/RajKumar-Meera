@@ -56,6 +56,8 @@ export const ASSETS = {
     alt: "With the blessings of Dadi Maa, Meera & Rajkumar warmly invite you to join them for their 50th Wedding Anniversary celebrations",
   } satisfies ImageAsset,
 
+  invitationPaper: assetPath("invitation-paper.webp"),
+
   calendarClosed: {
     src: assetPath("Mark your calendar scroll-1.png"),
     webpSrc: webpPath("Mark your calendar scroll-1.png"),
@@ -88,42 +90,37 @@ export const ASSETS = {
   } satisfies ImageAsset,
 
   celebrationSchedule: {
-    src: assetPath("Golden Anniversary Event Schedule.png"),
-    webpSrc: webpPath("Golden Anniversary Event Schedule.png"),
+    src: assetPath("celebration-schedule.png"),
+    webpSrc: webpPath("celebration-schedule.png"),
     width: 941,
     height: 1672,
-    alt: "Two days of celebration: Mehendi Carnival on 27th January 2027 at 1 PM onwards at Narayani Niwas, Raza Bazar, Basti; and Dadi Mangalpaath on 28th January 2027 at 11 AM onwards at Tridev Mandir, Basti",
+    alt: "Two days of celebration: Mehendi Carnival on 27th January 2027 at 1 PM onwards; and Dadi Mangalpaath on 28th January 2027 at 11 AM onwards",
   } satisfies ImageAsset,
 
   goldenCouple: {
-    src: assetPath("Introducing the golden couple-new.jpg"),
-    webpSrc: webpPath("Introducing the golden couple-new.jpg"),
+    src: assetPath("golden-couple-frame.png"),
+    webpSrc: webpPath("golden-couple-frame.png"),
     width: 941,
     height: 1672,
-    alt: "Introducing the Golden Couple — portrait of Meera and Rajkumar celebrating 50 beautiful years together",
+    alt: "Introducing the Golden Couple",
   } satisfies ImageAsset,
 
-  /**
-   * Optional replacement artwork for Section 6 with the paragraph text removed
-   * (region x: 11%–87%, y: 72%–89% keeping the ivory damask texture intact).
-   * When supplied, GoldenCoupleSection renders real HTML Source Serif 4 copy over it.
-   */
-  goldenCoupleClean: null as ImageAsset | null,
+  couplePortrait: assetPath("meera-rajkumar.jpg"),
 
   venueDetails: {
-    src: assetPath("Ivory Damask Venue Details Invitation.png"),
-    webpSrc: webpPath("Ivory Damask Venue Details Invitation.png"),
+    src: assetPath("venue-details.png"),
+    webpSrc: webpPath("venue-details.png"),
     width: 1122,
     height: 1402,
-    alt: "Venue details for Mehendi Carnival at Narayani Niwas, Raza Bazar, Basti and Dadi Mangalpaath at Tridev Mandir, Basti, with contact numbers 9839561940 and 9628101201",
+    alt: "Venue details for Mehendi Carnival at Narayani Niwas, Raza Bazar, Basti and Dadi Mangalpaath at Tridev Mandir, Basti, with contact numbers 9454264728 and 9839561940",
   } satisfies ImageAsset,
 
   closing: {
-    src: assetPath("Golden Jubilee Closing Invitation Card.png"),
-    webpSrc: webpPath("Golden Jubilee Closing Invitation Card.png"),
+    src: assetPath("closing-card.png"),
+    webpSrc: webpPath("closing-card.png"),
     width: 1122,
     height: 1402,
-    alt: "With love, as we celebrate this beautiful milestone, your presence and blessings would make the occasion even more special. The Tulsyan Family.",
+    alt: "With love, as we celebrate this beautiful milestone, your presence and blessings would make the occasion even more special. Tulsyan Family.",
   } satisfies ImageAsset,
 
   /** Background instrumental song for the invitation (trimmed to start right where the music begins). */
@@ -145,7 +142,7 @@ export const EVENT_CONFIG = {
     },
   },
   contacts: [
+    { label: "9454264728", href: "tel:9454264728" },
     { label: "9839561940", href: "tel:9839561940" },
-    { label: "9628101201", href: "tel:9628101201" },
   ],
 } as const;

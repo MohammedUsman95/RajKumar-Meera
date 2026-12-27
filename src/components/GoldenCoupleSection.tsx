@@ -1,7 +1,8 @@
 "use client";
 
 import React from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
+import { usePrefersReducedMotion } from "./usePrefersReducedMotion";
 import { ASSETS } from "@/lib/assets";
 import {
   LayeredArtworkSection,
@@ -10,19 +11,6 @@ import {
 
 const FRAME_BORDERS = { top: 7.5, right: 11, bottom: 8.5, left: 11 } as const;
 
-/**
- * Section 6 — The Golden Couple ("Introducing the golden couple.png", 941x1672):
- * 1. Heading ("Introducing THE GOLDEN COUPLE"): y 7.5%..24.4%
- * 2. Couple portrait oval: y 24.4%..72.5% (gentle zoom 0.96 -> 1)
- * 3. Paragraph below portrait: y 72.5%..88.5% (soft fade-in)
- *
- * NOTE: The original paragraph is baked onto the embossed ivory damask texture in
- * "Introducing the golden couple.png" (x 11.7%..86.1%, y 73.1%..88.2%).
- * To avoid visible flat patches over the damask texture or duplicated lettering,
- * we preserve the original artwork until a text-free clean background replacement
- * is supplied; once ASSETS.goldenCoupleClean is provided, real HTML text rendered
- * in Source Serif 4 regular (burgundy, relaxed leading) activates automatically.
- */
 const GOLDEN_COUPLE_REGIONS: readonly ArtworkRegion[] = [
   {
     id: "couple-heading",
@@ -47,12 +35,12 @@ const GOLDEN_COUPLE_REGIONS: readonly ArtworkRegion[] = [
   },
   {
     id: "couple-paragraph",
-    top: 72.2,
+    top: 72.5,
     right: 11,
     bottom: 8.5,
     left: 11,
     initialY: 16,
-    delay: 0.34,
+    delay: 0.52,
     duration: 0.72,
   },
 ];
@@ -61,13 +49,12 @@ const COUPLE_PARAGRAPH =
   "Meet Meera and Rajkumar, who have spent 50 beautiful years building a life together, creating countless memories and filling their family’s lives with endless love, warmth and happiness.";
 
 export function GoldenCoupleSection() {
-  const prefersReducedMotion = useReducedMotion();
-  const cleanAsset = ASSETS.goldenCoupleClean;
+  const prefersReducedMotion = usePrefersReducedMotion();
 
   return (
     <LayeredArtworkSection
       id="golden-couple"
-      asset={cleanAsset ?? ASSETS.goldenCouple}
+      asset={ASSETS.goldenCouple}
       backdropTone="#f8ecdf"
       frameBorders={FRAME_BORDERS}
       regions={GOLDEN_COUPLE_REGIONS}
@@ -87,35 +74,29 @@ export function GoldenCoupleSection() {
         />
       )}
 
-      {/* Real HTML Source Serif 4 paragraph activates automatically when clean background asset is supplied */}
-      {cleanAsset ? (
-        <motion.div
-          initial={prefersReducedMotion ? false : { opacity: 0, y: 14 }}
-          whileInView={prefersReducedMotion ? undefined : { opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 0.72, delay: 0.34, ease: [0.22, 1, 0.36, 1] }}
-          style={{
-            left: "11.5%",
-            top: "73%",
-            width: "77%",
-            height: "15.5%",
-          }}
-          className="absolute flex items-center justify-center px-2 text-center"
-        >
-          <p
-            className="font-source-serif font-normal leading-[1.58] text-[#7b1419]"
-            style={{ fontSize: "clamp(0.88rem, 3.85cqi, 1.12rem)" }}
-          >
-            {COUPLE_PARAGRAPH}
-          </p>
-        </motion.div>
-      ) : (
-        <div className="sr-only">
-          <h2>Introducing THE GOLDEN COUPLE</h2>
-          <p>{COUPLE_PARAGRAPH}</p>
-        </div>
-      )}
+      {/* Place the original photograph inside the frame, including the couple’s feet. */}
+      <motion.img
+        src={ASSETS.couplePortrait}
+        alt="Meera and Rajkumar greeting guests with folded hands"
+        loading="lazy"
+        draggable={false}
+        initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.96 }}
+        whileInView={{ opacity: 1, scale: 1 }}
+        viewport={{ once: true, amount: 0.15 }}
+        transition={{ duration: 0.82, ease: [0.22, 1, 0.36, 1] }}
+        className="absolute object-cover"
+        style={{
+          left: "25.1%",
+          top: "26.7%",
+          width: "48.8%",
+          height: "43.2%",
+          borderRadius: "50% / 31.5%",
+        }}
+      />
+      <div className="sr-only">
+        <h2>Introducing THE GOLDEN COUPLE</h2>
+        <p>{COUPLE_PARAGRAPH}</p>
+      </div>
     </LayeredArtworkSection>
   );
 }
-

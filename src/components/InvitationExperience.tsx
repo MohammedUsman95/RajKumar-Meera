@@ -32,7 +32,7 @@ const OBSERVED_SECTION_IDS: readonly Exclude<PetalSectionMode, "cover">[] = [
 const CELEBRATION_FRAME = { top: 6.5, right: 7.4, bottom: 10.8, left: 7.4 } as const;
 
 /**
- * Section 5 — Two Days of Celebration ("Golden Anniversary Event Schedule.png", 941x1672):
+ * Section 5 — Two Days of Celebration ("celebration-schedule.png", 941x1672):
  * Reveals events in sequence, each photo followed by its details:
  * Heading -> Mehendi photo -> Mehendi details -> Divider -> Dadi Maa photo -> Dadi Mangalpaath details.
  */
@@ -53,7 +53,7 @@ const CELEBRATION_REGIONS: readonly ArtworkRegion[] = [
     right: 51.4,
     bottom: 45.2,
     left: 7.4,
-    initialX: -20,
+    initialX: -12,
     delay: 0.12,
     duration: 0.7,
   },
@@ -63,8 +63,8 @@ const CELEBRATION_REGIONS: readonly ArtworkRegion[] = [
     right: 7.4,
     bottom: 45.2,
     left: 48.6,
-    initialX: 20,
-    delay: 0.24,
+    initialX: 12,
+    delay: 0.32,
     duration: 0.7,
   },
   {
@@ -74,7 +74,7 @@ const CELEBRATION_REGIONS: readonly ArtworkRegion[] = [
     bottom: 41.8,
     left: 7.4,
     initialY: 10,
-    delay: 0.32,
+    delay: 0.4,
     duration: 0.55,
   },
   {
@@ -82,19 +82,19 @@ const CELEBRATION_REGIONS: readonly ArtworkRegion[] = [
     top: 58.2,
     right: 7.4,
     bottom: 10.8,
-    left: 49.2,
-    initialX: 20,
-    delay: 0.38,
+    left: 50.5,
+    initialX: 12,
+    delay: 0.48,
     duration: 0.7,
   },
   {
     id: "mangalpaath-details",
     top: 58.2,
-    right: 50.8,
+    right: 49.5,
     bottom: 10.8,
     left: 7.4,
-    initialX: -20,
-    delay: 0.5,
+    initialX: -12,
+    delay: 0.72,
     duration: 0.7,
   },
 ];
@@ -102,8 +102,8 @@ const CELEBRATION_REGIONS: readonly ArtworkRegion[] = [
 const CLOSING_FRAME = { top: 16.5, right: 12, bottom: 24, left: 12 } as const;
 
 /**
- * Section 8 — Closing ("Golden Jubilee Closing Invitation Card.png", 1122x1402):
- * "With love," -> supporting message -> "The Tulsyan Family".
+ * Section 8 — Closing ("closing-card.png", 1122x1402):
+ * "With love," -> supporting message -> "Tulsyan Family".
  */
 const CLOSING_REGIONS: readonly ArtworkRegion[] = [
   {
@@ -141,7 +141,6 @@ const CLOSING_REGIONS: readonly ArtworkRegion[] = [
 export function InvitationExperience() {
   const [isOpened, setIsOpened] = useState(false);
   const [isRevealActive, setIsRevealActive] = useState(false);
-  const [openedViaVideo, setOpenedViaVideo] = useState(false);
   const [isOpeningActive, setIsOpeningActive] = useState(false);
   const [isCalendarVideoPlaying, setIsCalendarVideoPlaying] = useState(false);
   const [visibleSection, setVisibleSection] =
@@ -252,14 +251,12 @@ export function InvitationExperience() {
     [triggerBurstOnce]
   );
 
-  const handleRevealBegin = useCallback((usedVideo: boolean) => {
-    setOpenedViaVideo(usedVideo);
+  const handleRevealBegin = useCallback(() => {
     setIsRevealActive(true);
   }, []);
 
-  const handleOpened = useCallback((usedVideo: boolean) => {
+  const handleOpened = useCallback(() => {
     setIsOpeningActive(false);
-    setOpenedViaVideo(usedVideo);
     setIsRevealActive(true);
     setIsOpened(true);
     setVisibleSection("main-invitation");
@@ -308,7 +305,6 @@ export function InvitationExperience() {
         <MainInvitationSection
           revealActive={isRevealActive}
           isOpened={isOpened}
-          openedViaVideo={openedViaVideo}
         />
 
         {/* Section 3 — Mark Your Calendar (Interactive Scroll + Swaying Tassel + Floral Parchment Decor) */}
@@ -334,12 +330,10 @@ export function InvitationExperience() {
             <article>
               <h3>Mehendi Carnival</h3>
               <p>27th January, 2027 · 1 PM onwards</p>
-              <p>Narayani Niwas, Raza Bazar, Basti</p>
             </article>
             <article>
               <h3>Dadi Mangalpaath</h3>
               <p>28th January, 2027 · 11 AM onwards</p>
-              <p>Tridev Mandir, Basti</p>
             </article>
           </div>
         </LayeredArtworkSection>
@@ -350,7 +344,7 @@ export function InvitationExperience() {
         {/* Section 7 — Venue Details with Directions & Telephone Overlays */}
         <VenueSection />
 
-        {/* Section 8 — Closing (With love -> Message -> The Tulsyan Family) */}
+        {/* Section 8 — Closing (With love -> Message -> Tulsyan Family) */}
         <LayeredArtworkSection
           id="closing"
           asset={ASSETS.closing}
@@ -358,7 +352,7 @@ export function InvitationExperience() {
           frameBorders={CLOSING_FRAME}
           regions={CLOSING_REGIONS}
           className="bg-[#5c161a]"
-          ariaLabel="Closing message from The Tulsyan Family"
+          ariaLabel="Closing message from Tulsyan Family"
         >
           {/* Warm candlelight glow softly breathing behind the closing message */}
           <div
@@ -371,7 +365,7 @@ export function InvitationExperience() {
               As we celebrate this beautiful milestone, your presence and
               blessings would make the occasion even more special.
             </p>
-            <p>The Tulsyan Family</p>
+            <p>Tulsyan Family</p>
           </div>
         </LayeredArtworkSection>
       </main>

@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { motion, useInView, useReducedMotion } from "framer-motion";
+import { motion, useInView } from "framer-motion";
+import { usePrefersReducedMotion } from "./usePrefersReducedMotion";
 import { ASSETS } from "@/lib/assets";
 
 type ScrollState = "closed" | "playing" | "opened";
@@ -12,10 +13,10 @@ const SMOOTH_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 /**
  * Frame-by-frame verified timestamps for Unrolling_parchment_to_reveal_dates_c54d50cd_1080p.mp4 (6.016s):
  * - 00:00.65: Parchment begins unrolling after "Pull to reveal" (trigger flower-petal burst)
- * - 00:02.65: Opened parchment and both date lines settle (fade in antique-gold floral border & ornaments)
+ * - 00:01.05–00:02.75: Reveal the gold ornamentation from top to bottom with the roll.
  */
 const SCROLL_BURST_TIME_SEC = 0.25;
-const DECOR_FADE_TIME_SEC = 2.65;
+const DECOR_START_TIME_SEC = 1.05;
 
 interface CalendarScrollSectionProps {
   onVideoPlayingChange?: (playing: boolean) => void;
@@ -30,18 +31,21 @@ interface CalendarScrollSectionProps {
  * - "27th & 28th": y 44.4%..50.7%
  * - "January, 2027": y 55.1%..63.4%
  */
-function ParchmentFloralDecor({ visible }: { visible: boolean }) {
-  const prefersReducedMotion = useReducedMotion();
+function ParchmentFloralDecor({ visible, opened }: { visible: boolean; opened: boolean }) {
+  const prefersReducedMotion = usePrefersReducedMotion();
 
   return (
     <motion.div
       aria-hidden="true"
       data-parchment-decor={visible ? "visible" : "hidden"}
-      initial={{ opacity: 0 }}
-      animate={{ opacity: visible ? 1 : 0 }}
+      initial={{ opacity: 0, clipPath: "inset(0 0 100% 0)" }}
+      animate={{
+        opacity: visible ? 1 : 0,
+        clipPath: visible ? "inset(0 0 0% 0)" : "inset(0 0 100% 0)",
+      }}
       transition={{
-        duration: prefersReducedMotion ? 0.15 : 0.75,
-        ease: SMOOTH_EASE,
+        opacity: { duration: prefersReducedMotion ? 0 : 0.25 },
+        clipPath: { duration: prefersReducedMotion || opened ? 0 : 1.7, ease: "linear" },
       }}
       style={{
         left: "17.6%",
@@ -80,7 +84,7 @@ function ParchmentFloralDecor({ visible }: { visible: boolean }) {
           height="535"
           rx="4"
           stroke="url(#parchment-gold-stroke)"
-          strokeWidth="1.5"
+          strokeWidth="2.3"
         />
         <rect
           x="20"
@@ -89,13 +93,13 @@ function ParchmentFloralDecor({ visible }: { visible: boolean }) {
           height="515"
           rx="2"
           stroke="url(#parchment-gold-stroke)"
-          strokeWidth="0.9"
+          strokeWidth="1.35"
           strokeOpacity="0.7"
         />
 
         {/* Four delicate antique-gold corner floral vines (mirrored symmetrically) */}
         {/* Top-left */}
-        <g stroke="url(#parchment-gold-stroke)" strokeWidth="1.25" strokeLinecap="round">
+        <g stroke="url(#parchment-gold-stroke)" strokeWidth="1.85" strokeLinecap="round">
           <path d="M22 68 C22 40, 40 22, 68 22" />
           <path d="M22 50 C34 46, 46 34, 50 22" strokeWidth="1" />
           <path d="M32 32 C38 28, 43 32, 38 38 C32 43, 28 38, 32 32 Z" fill="#c49c54" fillOpacity="0.45" />
@@ -106,7 +110,7 @@ function ParchmentFloralDecor({ visible }: { visible: boolean }) {
         <g
           transform="translate(610 0) scale(-1 1)"
           stroke="url(#parchment-gold-stroke)"
-          strokeWidth="1.25"
+          strokeWidth="1.85"
           strokeLinecap="round"
         >
           <path d="M22 68 C22 40, 40 22, 68 22" />
@@ -119,7 +123,7 @@ function ParchmentFloralDecor({ visible }: { visible: boolean }) {
         <g
           transform="translate(0 555) scale(1 -1)"
           stroke="url(#parchment-gold-stroke)"
-          strokeWidth="1.25"
+          strokeWidth="1.85"
           strokeLinecap="round"
         >
           <path d="M22 68 C22 40, 40 22, 68 22" />
@@ -132,7 +136,7 @@ function ParchmentFloralDecor({ visible }: { visible: boolean }) {
         <g
           transform="translate(610 555) scale(-1 -1)"
           stroke="url(#parchment-gold-stroke)"
-          strokeWidth="1.25"
+          strokeWidth="1.85"
           strokeLinecap="round"
         >
           <path d="M22 68 C22 40, 40 22, 68 22" />
@@ -143,24 +147,24 @@ function ParchmentFloralDecor({ visible }: { visible: boolean }) {
         </g>
 
         {/* Small antique-gold floral ornament cleanly above "27th & 28th" (y ~ 56..86) */}
-        <g stroke="url(#parchment-gold-stroke)" strokeWidth="1.2" strokeLinecap="round">
+        <g stroke="url(#parchment-gold-stroke)" strokeWidth="1.8" strokeLinecap="round">
           <line x1="178" y1="68" x2="268" y2="68" strokeOpacity="0.65" />
           <line x1="342" y1="68" x2="432" y2="68" strokeOpacity="0.65" />
           {/* Central 3-petal lotus bud */}
           <path
             d="M305 46 C311 54, 311 66, 305 74 C299 66, 299 54, 305 46 Z"
             fill="#c49c54"
-            fillOpacity="0.52"
+            fillOpacity="0.82"
           />
           <path
             d="M302 72 C292 67, 284 61, 282 54 C291 55, 298 61, 302 72 Z"
             fill="#c49c54"
-            fillOpacity="0.38"
+            fillOpacity="0.7"
           />
           <path
             d="M308 72 C318 67, 326 61, 328 54 C319 55, 312 61, 308 72 Z"
             fill="#c49c54"
-            fillOpacity="0.38"
+            fillOpacity="0.7"
           />
           <circle cx="274" cy="68" r="2.2" fill="#c49c54" fillOpacity="0.7" stroke="none" />
           <circle cx="336" cy="68" r="2.2" fill="#c49c54" fillOpacity="0.7" stroke="none" />
@@ -169,7 +173,7 @@ function ParchmentFloralDecor({ visible }: { visible: boolean }) {
         </g>
 
         {/* Delicate filigree divider cleanly between "27th & 28th" and "January, 2027" (y ~ 256) */}
-        <g stroke="url(#parchment-gold-stroke)" strokeWidth="1.15" strokeLinecap="round">
+        <g stroke="url(#parchment-gold-stroke)" strokeWidth="1.6" strokeLinecap="round">
           <line x1="126" y1="256" x2="246" y2="256" strokeOpacity="0.72" />
           <line x1="364" y1="256" x2="484" y2="256" strokeOpacity="0.72" />
           <path d="M254 256 L260 251 L266 256 L260 261 Z" fill="#c49c54" fillOpacity="0.55" stroke="none" />
@@ -179,10 +183,18 @@ function ParchmentFloralDecor({ visible }: { visible: boolean }) {
         </g>
 
         {/* Subtle bottom balance flourish below "January, 2027" (y ~ 486) */}
-        <g stroke="url(#parchment-gold-stroke)" strokeWidth="1.1" strokeLinecap="round">
+        <g stroke="url(#parchment-gold-stroke)" strokeWidth="1.8" strokeLinecap="round">
           <line x1="215" y1="486" x2="290" y2="486" strokeOpacity="0.55" />
           <line x1="320" y1="486" x2="395" y2="486" strokeOpacity="0.55" />
-          <path d="M305 479 L311 486 L305 493 L299 486 Z" fill="#c49c54" fillOpacity="0.5" stroke="none" />
+          <path d="M305 477 L312 486 L305 495 L298 486 Z" fill="#b68a3d" />
+          <path
+            d="M290 486 Q271 465 255 475 Q266 485 290 486 M320 486 Q339 465 355 475 Q344 485 320 486"
+            fill="#c49c54"
+            fillOpacity="0.55"
+          />
+          <path d="M290 486 Q268 502 250 493 M320 486 Q342 502 360 493" />
+          <circle cx="207" cy="486" r="2.4" fill="#b68a3d" />
+          <circle cx="403" cy="486" r="2.4" fill="#b68a3d" />
         </g>
       </svg>
     </motion.div>
@@ -193,7 +205,7 @@ export function CalendarScrollSection({
   onVideoPlayingChange,
   onScrollUnroll,
 }: CalendarScrollSectionProps) {
-  const prefersReducedMotion = useReducedMotion();
+  const prefersReducedMotion = usePrefersReducedMotion();
   const sectionRef = useRef<HTMLElement | null>(null);
   const inView = useInView(sectionRef, { once: true, amount: 0.16 });
 
@@ -283,7 +295,7 @@ export function CalendarScrollSection({
     if (!burstFiredRef.current && video.currentTime >= SCROLL_BURST_TIME_SEC) {
       emitScrollBurst();
     }
-    if (!showDecor && video.currentTime >= DECOR_FADE_TIME_SEC) {
+    if (!showDecor && video.currentTime >= DECOR_START_TIME_SEC) {
       setShowDecor(true);
     }
   }, [emitScrollBurst, showDecor]);
@@ -566,8 +578,8 @@ export function CalendarScrollSection({
         />
       </picture>
 
-      {/* Antique-gold floral parchment frame, top crest & divider — fades in as video settles */}
-      <ParchmentFloralDecor visible={showDecor} />
+      {/* The ornaments follow the unrolling parchment. */}
+      <ParchmentFloralDecor visible={showDecor} opened={state === "opened"} />
 
       {/* Interactive tassel tap / pull-down trigger (only while closed) */}
       {state === "closed" && (

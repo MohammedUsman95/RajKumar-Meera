@@ -4,10 +4,10 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   motion,
   useInView,
-  useReducedMotion,
   useScroll,
   useTransform,
 } from "framer-motion";
+import { usePrefersReducedMotion } from "./usePrefersReducedMotion";
 import type { ImageAsset } from "@/lib/assets";
 
 export interface ArtworkRegion {
@@ -17,8 +17,8 @@ export interface ArtworkRegion {
   right: number;
   bottom: number;
   left: number;
-  /** Starting opacity (0 for standard scroll reveals, >0 for subtle post-video polish) */
-  initialOpacity?: number;
+  /** Custom outline for interlocking lettering. */
+  clipPath?: string;
   /** Starting offset in px */
   initialX?: number;
   initialY?: number;
@@ -48,12 +48,11 @@ interface LayeredArtworkSectionProps {
   backdropTone?: string;
   /** Optional outer border strips that stay anchored while interior regions animate */
   frameBorders?: FrameBorders;
+  revealBackdrop?: string;
   className?: string;
   regions: readonly ArtworkRegion[];
   /** Optional external trigger override (defaults to one-time viewport intersection) */
   forceActive?: boolean;
-  /** Skip entrance animation and render immediately settled */
-  skipEntrance?: boolean;
   children?: React.ReactNode;
 }
 
@@ -101,17 +100,17 @@ export function LayeredArtworkSection({
   priority = false,
   backdropTone = "#f8ecdf",
   frameBorders,
+  revealBackdrop,
   className = "",
   regions,
   forceActive,
-  skipEntrance = false,
   children,
 }: LayeredArtworkSectionProps) {
-  const prefersReducedMotion = useReducedMotion();
+  const prefersReducedMotion = usePrefersReducedMotion();
   const sectionRef = useRef<HTMLElement | null>(null);
-  const inView = useInView(sectionRef, { once: true, amount: 0.1 });
+  const inView = useInView(sectionRef, { once: true, amount: 0.22 });
   const [hasError, setHasError] = useState(false);
-  const [settled, setSettled] = useState(skipEntrance);
+  const [settled, setSettled] = useState(false);
 
   // Subtle scroll-linked warm champagne light sheen across each card as it glides through view
   const { scrollYProgress } = useScroll({
@@ -124,14 +123,9 @@ export function LayeredArtworkSection({
     [0.08, 0.35, 0.65, 0.92],
     [0, 0.22, 0.22, 0]
   );
-  const subtleScale = useTransform(
-    scrollYProgress,
-    [0, 0.5, 1],
-    [1.012, 1, 1.012]
-  );
 
   const shouldReveal = forceActive !== undefined ? forceActive : inView;
-  const disableMotion = Boolean(prefersReducedMotion) || skipEntrance;
+  const disableMotion = Boolean(prefersReducedMotion);
 
   useEffect(() => {
     if (disableMotion) {
@@ -183,15 +177,8 @@ export function LayeredArtworkSection({
           </p>
         </div>
       ) : !showPartitioned ? (
-        /* Settled untouched original artwork with subtle scroll-linked depth & gold foil sheen */
-        <motion.div
-          style={
-            !prefersReducedMotion && !priority
-              ? { scale: subtleScale }
-              : undefined
-          }
-          className="relative h-full w-full will-change-transform"
-        >
+        /* Keep the settled artwork aligned with portrait and button overlays. */
+        <div className="relative h-full w-full">
           <ArtworkPicture
             asset={asset}
             priority={priority}
@@ -205,7 +192,7 @@ export function LayeredArtworkSection({
               className="pointer-events-none absolute inset-y-0 left-0 w-[65%] -skew-x-12 bg-gradient-to-r from-transparent via-[#f6e4be]/40 to-transparent"
             />
           )}
-        </motion.div>
+        </div>
       ) : (
         /* Partitioned non-overlapping reveal layers — zero flat cover patches, zero ghosting */
         <div className="relative h-full w-full">
@@ -217,6 +204,14 @@ export function LayeredArtworkSection({
             className="sr-only"
           />
 
+          {revealBackdrop && (
+            <img
+              src={revealBackdrop}
+              alt=""
+              draggable={false}
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+          )}
           {/* Anchored outer embossed border strips (always visible framing the card) */}
           {frameBorders && (
             <div aria-hidden="true" className="pointer-events-none absolute inset-0">
@@ -262,12 +257,11 @@ export function LayeredArtworkSection({
           {/* Animated interior artwork slices gliding smoothly into their exact final coordinates */}
           <div aria-hidden="true" className="pointer-events-none absolute inset-0">
             {regions.map((region) => {
-              const initOpacity = region.initialOpacity ?? 0;
               return (
                 <motion.div
                   key={`slice-${region.id}`}
                   initial={{
-                    opacity: initOpacity,
+                    opacity: 0,
                     x: region.initialX ?? 0,
                     y: region.initialY ?? 0,
                     scale: region.initialScale ?? 1,
@@ -276,7 +270,7 @@ export function LayeredArtworkSection({
                     shouldReveal
                       ? { opacity: 1, x: 0, y: 0, scale: 1 }
                       : {
-                          opacity: initOpacity,
+                          opacity: 0,
                           x: region.initialX ?? 0,
                           y: region.initialY ?? 0,
                           scale: region.initialScale ?? 1,
@@ -288,7 +282,7 @@ export function LayeredArtworkSection({
                     ease: SMOOTH_EASE,
                   }}
                   style={{
-                    clipPath: `inset(${region.top}% ${region.right}% ${region.bottom}% ${region.left}%)`,
+                    clipPath: region.clipPath ?? `inset(${region.top}% ${region.right}% ${region.bottom}% ${region.left}%)`,
                     transformOrigin: region.transformOrigin ?? "50% 50%",
                   }}
                   className="absolute inset-0 will-change-transform"

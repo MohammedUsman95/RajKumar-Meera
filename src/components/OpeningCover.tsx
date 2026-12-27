@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
+import { usePrefersReducedMotion } from "./usePrefersReducedMotion";
 import { ASSETS } from "@/lib/assets";
 import { getCoveredMediaPoint } from "./PetalBurst";
 
@@ -12,10 +13,10 @@ interface OpeningCoverProps {
   onOpeningStart?: () => void;
   /** Called at the exact wax-seal release frame (or fallback reveal) with column-relative burst coords */
   onSealRelease?: (origin: { x: number; y: number }) => void;
-  /** Called right when the crossfade to the Main Invitation begins */
-  onRevealBegin?: (usedVideo: boolean) => void;
-  /** Called ONCE after the crossfade completes so scroll unlocks cleanly with zero jump */
-  onOpened: (usedVideo: boolean) => void;
+  /** Called when the flaps begin to part. */
+  onRevealBegin?: () => void;
+  /** Called ONCE after the flaps clear the screen so scroll unlocks cleanly with zero jump */
+  onOpened: () => void;
 }
 
 /**
@@ -23,15 +24,22 @@ interface OpeningCoverProps {
  */
 export const INVITATION_WIDTH_CSS = "min(100vw, 480px)";
 
-/**
- * Frame-by-frame verified timestamps for Opening_red_invitation_card_0e4750eb.mp4 (4.032s):
- * - 00:00.90: Wax seal releases from the closed envelope (trigger petal burst here)
- * - 00:01.00–00:02.00: Thread drops stiffly along the parting flaps (baked into the clip)
- * - 00:02.75: Flaps are 100% open on the static Main Invitation frame (begin smooth crossfade here)
- */
-const SEAL_RELEASE_TIME_SEC = 0.85;
-const CROSSFADE_START_TIME_SEC = 2.75;
-const CROSSFADE_DURATION_SEC = 0.28;
+const SEAL_RELEASE_TIME_SEC = 0.9;
+const FLAPS_OPEN_TIME_SEC = 1.78;
+const CROSSFADE_TIME_SEC = 2.58;
+
+// Width of the central opening in the original video, measured from its frames.
+const OPENING_WIDTHS = [0.04, 0.08, 0.16, 0.27, 0.41, 0.57, 0.73, 0.88, 1];
+
+function revealBehindFlaps(video: HTMLVideoElement, time: number) {
+  const progress = Math.max(0, Math.min(8, (time - 1.8) * 10));
+  const index = Math.min(7, Math.floor(progress));
+  const width = OPENING_WIDTHS[index] +
+    (OPENING_WIDTHS[index + 1] - OPENING_WIDTHS[index]) * (progress - index);
+  const mediaWidth = Math.max(video.clientWidth, video.clientHeight * 9 / 16);
+  const edge = Math.max(0, (video.clientWidth - width * mediaWidth) / 2);
+  video.style.maskImage = `linear-gradient(to right, black ${edge}px, transparent ${edge + 2}px, transparent calc(100% - ${edge + 2}px), black calc(100% - ${edge}px))`;
+}
 
 export function OpeningCover({
   isOpened,
@@ -40,11 +48,12 @@ export function OpeningCover({
   onRevealBegin,
   onOpened,
 }: OpeningCoverProps) {
-  const prefersReducedMotion = useReducedMotion();
+  const prefersReducedMotion = usePrefersReducedMotion();
   const [phase, setPhase] = useState<
     "closed" | "playing" | "fading" | "done"
   >("closed");
   const [imgError, setImgError] = useState(false);
+  const [revealing, setRevealing] = useState(false);
   const [videoFailed, setVideoFailed] = useState(false);
 
   const frameRef = useRef<HTMLDivElement | null>(null);
@@ -52,9 +61,10 @@ export function OpeningCover({
   const hasTriggeredRef = useRef(false);
   const burstFiredRef = useRef(false);
   const fadeStartedRef = useRef(false);
+  const revealStartedRef = useRef(false);
   const completedRef = useRef(false);
-  const usedVideoRef = useRef(false);
   const videoFailedRef = useRef(false);
+  const frameCallbackRef = useRef<number | null>(null);
   const mainImageReadyRef = useRef<Promise<void>>(Promise.resolve());
   const fallbackTimerRef = useRef<number | null>(null);
 
@@ -83,16 +93,24 @@ export function OpeningCover({
     // Preload and decode the first invitation image so crossfade never flashes blank
     const preloadMain = new window.Image();
     preloadMain.src = ASSETS.mainInvitation.webpSrc;
-    mainImageReadyRef.current = preloadMain
-      .decode()
-      .catch(() => {
-        const fallbackImg = new window.Image();
-        fallbackImg.src = ASSETS.mainInvitation.src;
-        return fallbackImg.decode().catch(() => undefined);
-      });
+    const paper = new window.Image();
+    paper.src = ASSETS.invitationPaper;
+    const mainReady = preloadMain.decode().catch(() => {
+      const fallbackImg = new window.Image();
+      fallbackImg.src = ASSETS.mainInvitation.src;
+      return fallbackImg.decode().catch(() => undefined);
+    });
+    mainImageReadyRef.current = Promise.allSettled([
+      mainReady, paper.decode(),
+    ]).then(
+      () => undefined
+    );
 
     return () => {
       if (video) {
+        if (frameCallbackRef.current !== null) {
+          video.cancelVideoFrameCallback(frameCallbackRef.current);
+        }
         video.removeEventListener("loadeddata", primeFirstFrame);
       }
       if (fallbackTimerRef.current !== null) {
@@ -126,10 +144,10 @@ export function OpeningCover({
       fallbackTimerRef.current = null;
     }
     setPhase("done");
-    onOpened(usedVideoRef.current);
+    onOpened();
   }, [onOpened]);
 
-  const beginCrossfade = useCallback(() => {
+  const beginOpening = useCallback(() => {
     if (fadeStartedRef.current || completedRef.current) return;
     fadeStartedRef.current = true;
 
@@ -139,6 +157,10 @@ export function OpeningCover({
     }
 
     const video = videoRef.current;
+    if (video && frameCallbackRef.current !== null) {
+      video.cancelVideoFrameCallback(frameCallbackRef.current);
+      frameCallbackRef.current = null;
+    }
     if (video && !video.paused) {
       video.pause();
     }
@@ -147,7 +169,7 @@ export function OpeningCover({
     void mainImageReadyRef.current.finally(() => {
       if (completedRef.current) return;
 
-      onRevealBegin?.(usedVideoRef.current);
+      if (!revealStartedRef.current) onRevealBegin?.();
       setPhase("fading");
 
       // Reduced motion completes cleanly after a very brief fade
@@ -157,6 +179,18 @@ export function OpeningCover({
     });
   }, [completeOnce, onRevealBegin, prefersReducedMotion]);
 
+  const updateOpening = useCallback((video: HTMLVideoElement, time: number) => {
+    if (time >= SEAL_RELEASE_TIME_SEC) emitSealBurst();
+    if (time < FLAPS_OPEN_TIME_SEC) return;
+    if (!revealStartedRef.current) {
+      revealStartedRef.current = true;
+      setRevealing(true);
+      onRevealBegin?.();
+    }
+    revealBehindFlaps(video, time);
+    if (time >= CROSSFADE_TIME_SEC) beginOpening();
+  }, [beginOpening, emitSealBurst, onRevealBegin]);
+
   const handleOpen = useCallback(() => {
     if (hasTriggeredRef.current || isOpened || phase !== "closed") return;
     hasTriggeredRef.current = true;
@@ -164,79 +198,77 @@ export function OpeningCover({
     onOpeningStart?.();
 
     if (prefersReducedMotion) {
-      usedVideoRef.current = false;
-      beginCrossfade();
+      beginOpening();
       return;
     }
 
     const video = videoRef.current;
     if (ASSETS.openingVideo && video && !videoFailed && !videoFailedRef.current) {
-      usedVideoRef.current = true;
       video.playbackRate = 1.0;
       const playPromise = video.play();
+      if (video.requestVideoFrameCallback) {
+        const watchFrame: VideoFrameRequestCallback = (_, frame) => {
+          if (fadeStartedRef.current || completedRef.current) return;
+          updateOpening(video, frame.mediaTime);
+          if (!fadeStartedRef.current) {
+            frameCallbackRef.current = video.requestVideoFrameCallback(watchFrame);
+          }
+        };
+        frameCallbackRef.current = video.requestVideoFrameCallback(watchFrame);
+      }
 
-      // Safety fallback if a browser stalls before reaching CROSSFADE_START_TIME_SEC
+      // Safety fallback if a browser stalls before the seal releases
       fallbackTimerRef.current = window.setTimeout(() => {
         emitSealBurst();
-        beginCrossfade();
+        beginOpening();
       }, 4800);
 
       if (playPromise !== undefined) {
         playPromise.catch(() => {
-          usedVideoRef.current = false;
           videoFailedRef.current = true;
           setVideoFailed(true);
           emitSealBurst();
-          beginCrossfade();
+          beginOpening();
         });
       }
       return;
     }
 
     // Fallback when video is unavailable/blocked
-    usedVideoRef.current = false;
     emitSealBurst();
-    beginCrossfade();
+    beginOpening();
   }, [
-    beginCrossfade,
+    beginOpening,
     emitSealBurst,
     isOpened,
     onOpeningStart,
     phase,
     prefersReducedMotion,
     videoFailed,
+    updateOpening,
   ]);
 
+  // Older browsers may only provide the coarser timeupdate event.
   const handleTimeUpdate = useCallback(() => {
     const video = videoRef.current;
-    if (!video || completedRef.current) return;
-
-    if (!burstFiredRef.current && video.currentTime >= SEAL_RELEASE_TIME_SEC) {
-      emitSealBurst();
+    if (video && !video.requestVideoFrameCallback) {
+      updateOpening(video, video.currentTime);
     }
-
-    if (
-      !fadeStartedRef.current &&
-      video.currentTime >= CROSSFADE_START_TIME_SEC
-    ) {
-      beginCrossfade();
-    }
-  }, [beginCrossfade, emitSealBurst]);
+  }, [updateOpening]);
 
   const handleVideoEnded = useCallback(() => {
     emitSealBurst();
-    beginCrossfade();
-  }, [beginCrossfade, emitSealBurst]);
+    beginOpening();
+  }, [beginOpening, emitSealBurst]);
 
   const handleVideoError = useCallback(() => {
     videoFailedRef.current = true;
     setVideoFailed(true);
     if (phase === "playing") {
-      usedVideoRef.current = false;
       emitSealBurst();
-      beginCrossfade();
+      beginOpening();
     }
-  }, [beginCrossfade, emitSealBurst, phase]);
+  }, [beginOpening, emitSealBurst, phase]);
 
   if (isOpened || phase === "done") return null;
 
@@ -248,12 +280,12 @@ export function OpeningCover({
       aria-modal="true"
       aria-label="50th Wedding Anniversary Invitation Cover"
       data-opening-phase={phase}
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-hidden bg-gradient-to-b from-[#5c1c1c] via-[#4a1417] to-[#320c0f]"
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-hidden"
       initial={{ opacity: 1 }}
       animate={{ opacity: isFading ? 0 : 1 }}
       transition={{
-        duration: prefersReducedMotion ? 0.14 : CROSSFADE_DURATION_SEC,
-        ease: [0.22, 1, 0.36, 1],
+        duration: prefersReducedMotion ? 0.14 : 0.32,
+        ease: "easeOut",
       }}
       onAnimationComplete={() => {
         if (isFading) {
@@ -261,21 +293,17 @@ export function OpeningCover({
         }
       }}
     >
-      {/*
-        Exact same top-aligned width, 941/1672 aspect ratio, and min-h-dvh geometry
-        as #main-invitation underneath so the video's final frame aligns 1:1 pixel-for-pixel
-        with zero cut, zero jump, and zero double-text ghosting on both mobile and desktop.
-      */}
+
       <div
         ref={frameRef}
-        className="invitation-frame relative min-h-dvh overflow-hidden bg-[#5c161a] shadow-[0_0_60px_rgba(0,0,0,0.65)]"
+        className="invitation-frame relative min-h-dvh overflow-hidden"
         style={{
           width: INVITATION_WIDTH_CSS,
           aspectRatio: `${ASSETS.openingCover.width} / ${ASSETS.openingCover.height}`,
         }}
       >
         {/* Exact decoded first frame of the opening video underneath for zero color shift */}
-        {!imgError ? (
+        {!imgError && !revealing ? (
           <picture className="block h-full w-full">
             <source
               srcSet={ASSETS.openingVideoFirstFrame.webpSrc}
@@ -291,10 +319,10 @@ export function OpeningCover({
               fetchPriority="high"
               draggable={false}
               onError={() => setImgError(true)}
-              className="block h-full w-full select-none object-cover object-center"
+              className="absolute inset-0 block h-full w-full select-none object-cover object-center"
             />
           </picture>
-        ) : (
+        ) : imgError ? (
           <div className="flex h-full w-full flex-col items-center justify-center bg-[#5c161a] p-8 text-center text-[#fbf2e6]">
             <p className="font-script text-4xl text-[#e7cfa0]">
               Meera &amp; Rajkumar
@@ -311,7 +339,7 @@ export function OpeningCover({
               Tap to Open
             </button>
           </div>
-        )}
+        ) : null}
 
         {/* Opening video parked on frame 0 so tapping plays seamlessly with zero color shift */}
         {ASSETS.openingVideo && !videoFailed && (
