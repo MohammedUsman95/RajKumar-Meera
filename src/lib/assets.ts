@@ -30,10 +30,19 @@ export const ASSETS = {
     alt: "Closed burgundy invitation envelope with gold wax seal reading Tap to Open",
   } satisfies ImageAsset,
 
+  /** Exact decoded first frame of Opening_red_invitation_card_0e4750eb.mp4 for zero color shift. */
+  openingVideoFirstFrame: {
+    src: assetPath("opening-video-first-frame.png"),
+    webpSrc: webpPath("opening-video-first-frame.png"),
+    width: 720,
+    height: 1280,
+    alt: "Closed burgundy invitation envelope with gold wax seal reading Tap to Open",
+  } satisfies ImageAsset,
+
   /** Newly supplied wax seal opening animation video (720x1280, 9:16). */
   openingVideo: {
     src: assetPath("Opening_red_invitation_card_0e4750eb.mp4"),
-    poster: webpPath("Elegant closed invitation with gold wax seal.png"),
+    poster: webpPath("opening-video-first-frame.png"),
     width: 720,
     height: 1280,
   } satisfies VideoAsset,

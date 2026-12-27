@@ -11,11 +11,9 @@ interface OpeningCoverProps {
 }
 
 /**
- * Fits 100% of the 9:16 cover & opening video inside any mobile or desktop viewport
- * without vertical clipping, while staying full-width on portrait phones and <= 480px on desktop.
+ * Full-width on mobile (100vw), cleanly centered 480px invitation column on desktop.
  */
-export const INVITATION_WIDTH_CSS =
-  "min(100vw, 480px, max(320px, calc(100dvh * 941 / 1672)))";
+export const INVITATION_WIDTH_CSS = "min(100vw, 480px)";
 
 export function OpeningCover({
   isOpened,
@@ -24,7 +22,6 @@ export function OpeningCover({
 }: OpeningCoverProps) {
   const prefersReducedMotion = useReducedMotion();
   const [phase, setPhase] = useState<"closed" | "playing" | "done">("closed");
-  const [videoFrameReady, setVideoFrameReady] = useState(false);
   const [imgError, setImgError] = useState(false);
   const [videoFailed, setVideoFailed] = useState(false);
 
@@ -34,16 +31,30 @@ export function OpeningCover({
   const usedVideoRef = useRef(false);
   const fallbackTimerRef = useRef<number | null>(null);
 
-  // Preload opening video immediately for zero-lag playback on tap
+  // Preload opening video immediately and park on frame 0 for zero color shift on play
   useEffect(() => {
     const video = videoRef.current;
     if (!video || !ASSETS.openingVideo) return;
+
+    const primeFirstFrame = () => {
+      if (!hasTriggeredRef.current && video.currentTime === 0) {
+        try {
+          video.currentTime = 0.01;
+        } catch {
+          // Ignore seek errors before ready
+        }
+      }
+    };
+
+    video.addEventListener("loadeddata", primeFirstFrame, { once: true });
     try {
       video.load();
     } catch {
       // Handled gracefully on play
     }
+
     return () => {
+      video.removeEventListener("loadeddata", primeFirstFrame);
       if (fallbackTimerRef.current !== null) {
         window.clearTimeout(fallbackTimerRef.current);
       }
@@ -76,8 +87,6 @@ export function OpeningCover({
     const video = videoRef.current;
     if (ASSETS.openingVideo && video && !videoFailed) {
       usedVideoRef.current = true;
-      video.currentTime = 0;
-      // Slightly brisker natural pacing so the page unlocks quickly once flaps part
       video.playbackRate = 1.25;
       const playPromise = video.play();
 
@@ -107,10 +116,6 @@ export function OpeningCover({
     videoFailed,
   ]);
 
-  const handleVideoPlaying = useCallback(() => {
-    setVideoFrameReady(true);
-  }, []);
-
   // Unlock scrolling as soon as the video reaches its static final invitation frame (last ~0.55s)
   const handleTimeUpdate = useCallback(() => {
     const video = videoRef.current;
@@ -136,36 +141,33 @@ export function OpeningCover({
           role="dialog"
           aria-modal="true"
           aria-label="50th Wedding Anniversary Invitation Cover"
-          className="fixed inset-0 z-50 flex items-start justify-center overflow-hidden bg-gradient-to-b from-[#5c1c1c] via-[#4a1417] to-[#320c0f]"
+          className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-gradient-to-b from-[#5c1c1c] via-[#4a1417] to-[#320c0f]"
           initial={{ opacity: 1 }}
           exit={{
             opacity: 0,
             transition: {
-              duration: prefersReducedMotion ? 0.12 : 0.22,
+              duration: prefersReducedMotion ? 0.12 : 0.25,
               ease: "easeOut",
             },
           }}
         >
-          {/*
-            Exact same viewport-safe width & 941/1672 aspect ratio as the invitation column
-            so the ENTIRE first page is visible from top border to bottom border on every screen.
-          */}
+          {/* Full-screen height cover & video container (100% of mobile screen, centered 480px on desktop) */}
           <div
-            className="invitation-frame relative max-h-dvh overflow-hidden bg-[#5c161a] shadow-[0_0_60px_rgba(0,0,0,0.65)]"
-            style={{
-              width: INVITATION_WIDTH_CSS,
-              aspectRatio: `${ASSETS.openingCover.width} / ${ASSETS.openingCover.height}`,
-            }}
+            className="invitation-frame relative h-dvh overflow-hidden bg-[#5c161a] shadow-[0_0_60px_rgba(0,0,0,0.65)]"
+            style={{ width: INVITATION_WIDTH_CSS }}
           >
-            {/* Closed burgundy wax seal cover (stays underneath to guarantee zero black frames) */}
+            {/* Exact decoded first frame of the opening video underneath for instant paint & zero color shift */}
             {!imgError ? (
               <picture className="block h-full w-full">
-                <source srcSet={ASSETS.openingCover.webpSrc} type="image/webp" />
+                <source
+                  srcSet={ASSETS.openingVideoFirstFrame.webpSrc}
+                  type="image/webp"
+                />
                 <img
-                  src={ASSETS.openingCover.src}
-                  alt={ASSETS.openingCover.alt}
-                  width={ASSETS.openingCover.width}
-                  height={ASSETS.openingCover.height}
+                  src={ASSETS.openingVideoFirstFrame.src}
+                  alt={ASSETS.openingVideoFirstFrame.alt}
+                  width={ASSETS.openingVideoFirstFrame.width}
+                  height={ASSETS.openingVideoFirstFrame.height}
                   loading="eager"
                   decoding="sync"
                   fetchPriority="high"
@@ -193,7 +195,7 @@ export function OpeningCover({
               </div>
             )}
 
-            {/* Real wax-seal opening animation video (preloaded, inline, muted, no controls, plays once) */}
+            {/* Opening video stays visible on frame 0 so tapping plays seamlessly with zero color shift */}
             {ASSETS.openingVideo && !videoFailed && (
               <video
                 ref={videoRef}
@@ -204,16 +206,10 @@ export function OpeningCover({
                 preload="auto"
                 disablePictureInPicture
                 controlsList="nodownload noplaybackrate noremoteplayback"
-                onPlaying={handleVideoPlaying}
                 onTimeUpdate={handleTimeUpdate}
                 onEnded={finishOpening}
                 onError={handleVideoError}
-                aria-hidden={phase !== "playing"}
-                className={`pointer-events-none absolute inset-0 block h-full w-full object-cover object-center ${
-                  phase === "playing" && videoFrameReady
-                    ? "opacity-100"
-                    : "opacity-0"
-                }`}
+                className="pointer-events-none absolute inset-0 block h-full w-full object-cover object-center"
               />
             )}
 
